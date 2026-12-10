@@ -1,0 +1,152 @@
+{
+  "name": "New 1-2 star Google Play reviews to Slack (Apify Google Play Reviews Monitor)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "7a2e4c10-0001-4b8c-9d14-000000000001",
+      "name": "Every day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/duongtuanvu1111~google-play-reviews-monitor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"appIds\": [\n    \"com.spotify.music\",\n    \"com.whatsapp\"\n  ],\n  \"languages\": [\n    \"en\",\n    \"es\"\n  ],\n  \"onlyNew\": true,\n  \"maxReviewsPerApp\": 50,\n  \"minRating\": 1,\n  \"maxRating\": 2\n}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "id": "7a2e4c10-0002-4b8c-9d14-000000000002",
+      "name": "Run Google Play Reviews Monitor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Apify API token (Header Auth: Authorization = Bearer <token>)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7a2e4c10-0003-4b8c-9d14-0000000000c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7a2e4c10-0003-4b8c-9d14-000000000003",
+      "name": "Review row (not error)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#android-reviews",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *{{ $json.rating }} stars* for {{ $json.appName }} ({{ $json.language }}, v{{ $json.version }})\n{{ $json.text }}\n{{ $json.url }}",
+        "otherOptions": {}
+      },
+      "id": "7a2e4c10-0004-4b8c-9d14-000000000004",
+      "name": "Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -100
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day": {
+      "main": [
+        [
+          {
+            "node": "Run Google Play Reviews Monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Google Play Reviews Monitor": {
+      "main": [
+        [
+          {
+            "node": "Review row (not error)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review row (not error)?": {
+      "main": [
+        [
+          {
+            "node": "Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
